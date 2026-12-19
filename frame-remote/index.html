@@ -15,7 +15,7 @@ button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:12px;fon
 .pick{display:block;text-align:center;background:#2563eb;color:#fff;padding:16px;border-radius:8px;font-size:17px;margin:0}
 </style></head><body>
 <h2>Photo Frame</h2>
-<label>Password</label><input type="password" id="pw" autocomplete="current-password">
+<div style="display:none"><input type="password" id="pw"></div>
 <label for="f" class="pick" style="margin-top:12px">Choose photo</label>
 <input type="file" id="f" accept="image/*">
 <div class="r"><button id="rl">&#8634; Left</button><button id="rr">Right &#8635;</button><button id="fl">Flip</button></div>
@@ -95,7 +95,6 @@ $('fl').onclick=function(){flip=-flip;render()};
 ['o','b','c','s','m','ft','iv'].forEach(function(i){$(i).oninput=render});
 $('send').onclick=function(){
  if(!hex){$('st').textContent='Pick a photo first';return}
- if(!$('pw').value){$('st').textContent='Enter the password';return}
  $('st').textContent='Sending...';
  fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({password:$('pw').value,r:+$('o').value,d:hex})})
