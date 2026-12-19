@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
   const resp = await fetch(process.env.SUPABASE_URL + '/rest/v1/frame?id=eq.1&select=version,r,d', {
     headers: sbHeaders(key)
   });
-  if (!resp.ok) return res.status(500).send('db');
+    if (!resp.ok) return res.status(500).send('db ' + resp.status + ' ' + (await resp.text()));
   const rows = await resp.json();
   const row = rows[0];
   if (!row || !row.d) return res.status(200).send('none');
