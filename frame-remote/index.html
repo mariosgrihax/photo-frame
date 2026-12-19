@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo Frame</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0 auto;padding:14px;background:#111;color:#eee;max-width:560px}
+label{display:block;margin:10px 0 3px;font-size:14px}
+input[type=range],select,input[type=password]{width:100%}
+select,input[type=password]{padding:10px;background:#222;color:#eee;border:0;border-radius:8px;box-sizing:border-box;font-size:16px}
+canvas{display:block;margin:8px auto;image-rendering:pixelated;background:#000;border:2px solid #333;border-radius:6px;width:100%}
+button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:12px;font-size:16px}
+.r{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.r button{background:#2a2a2a}
+#send{width:100%;margin-top:10px;background:#e11d48}
+#f{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.pick{display:block;text-align:center;background:#2563eb;color:#fff;padding:16px;border-radius:8px;font-size:17px;margin:0}
+</style></head><body>
+<h2>Photo Frame</h2>
+<label>Password</label><input type="password" id="pw" autocomplete="current-password">
+<label for="f" class="pick" style="margin-top:12px">Choose photo</label>
+<input type="file" id="f" accept="image/*">
+<div class="r"><button id="rl">&#8634; Left</button><button id="rr">Right &#8635;</button><button id="fl">Flip</button></div>
+<label>Screen orientation</label>
+<select id="o">
+<option value="0">Normal (landscape 128x64)</option>
+<option value="1">Rotated 90 (portrait 64x128)</option>
+<option value="2">Upside down (landscape)</option>
+<option value="3">Rotated 270 (portrait)</option>
+</select>
+<label>Brightness</label><input type="range" id="b" min="-100" max="100" value="0">
+<label>Contrast</label><input type="range" id="c" min="0" max="100" value="30">
+<label>Sharpen</label><input type="range" id="s" min="0" max="100" value="40">
+<label>Dither style</label>
+<select id="m">
+<option value="a">Atkinson (crisp, best for faces)</option>
+<option value="f">Floyd-Steinberg (smooth)</option>
+<option value="y">Ordered / Bayer (retro)</option>
+<option value="t">Plain threshold (graphic)</option>
+</select>
+<label>Fit</label>
+<select id="ft"><option value="cover">Fill (crop)</option><option value="contain">Fit (black bars)</option></select>
+<label><input type="checkbox" id="iv"> Invert</label>
+<canvas id="cv"></canvas>
+<button id="send">Send to the frame</button>
+<p id="st"></p>
+<script>
+function $(i){return document.getElementById(i)}
+var img=null,rotA=0,flip=1,hex='',cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+var BY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+try{$('pw').value=localStorage.getItem('pw')||''}catch(e){}
+function render(){
+ var r=+$('o').value,W=(r&1)?64:128,H=(r&1)?128:64,N=W*H;
+ cv.width=W;cv.height=H;cv.style.maxWidth=(W*4)+'px';
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+ if(!img){hex='';return}
+ var sw=rotA%2?img.height:img.width,sh=rotA%2?img.width:img.height;
+ var sc=$('ft').value==='cover'?Math.max(W/sw,H/sh):Math.min(W/sw,H/sh);
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(flip,1);ctx.rotate(rotA*Math.PI/2);ctx.scale(sc,sc);
+ ctx.drawImage(img,-img.width/2,-img.height/2);ctx.restore();
+ var d=ctx.getImageData(0,0,W,H),p=d.data,g=new Float32Array(N);
+ var br=+$('b').value,ct=+$('c').value,f=(259*(ct+255))/(255*(259-ct));
+ for(var i=0;i<N;i++){var v=0.299*p[i*4]+0.587*p[i*4+1]+0.114*p[i*4+2];v=f*(v-128)+128+br;g[i]=Math.max(0,Math.min(255,v))}
+ var sp=+$('s').value/100;
+ if(sp>0){var c2=new Float32Array(g);
+  for(var yy=1;yy<H-1;yy++)for(var xx=1;xx<W-1;xx++){var kk=yy*W+xx,bl=(g[kk-1]+g[kk+1]+g[kk-W]+g[kk+W]+g[kk])/5;c2[kk]=Math.max(0,Math.min(255,g[kk]+(g[kk]-bl)*sp*3))}
+  g=c2}
+ var mode=$('m').value,bits=new Uint8Array(N);
+ for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+  var k=y*W+x,o=g[k],n,e;
+  if(mode==='y'){bits[k]=o>(BY[(y%4)*4+(x%4)]+0.5)*16?1:0;continue}
+  if(mode==='t'){bits[k]=o<128?0:1;continue}
+  n=o<128?0:255;e=o-n;bits[k]=n?1:0;
+  if(mode==='a'){e=e/8;
+   if(x+1<W)g[k+1]+=e;if(x+2<W)g[k+2]+=e;
+   if(y+1<H){if(x>0)g[k+W-1]+=e;g[k+W]+=e;if(x+1<W)g[k+W+1]+=e}
+   if(y+2<H)g[k+2*W]+=e;
+  }else{
+   if(x+1<W)g[k+1]+=e*7/16;
+   if(y+1<H){if(x>0)g[k+W-1]+=e*3/16;g[k+W]+=e*5/16;if(x+1<W)g[k+W+1]+=e/16}
+  }
+ }
+ var inv=$('iv').checked,h='';
+ for(var y2=0;y2<H;y2++)for(var xb=0;xb<W/8;xb++){
+  var by=0;
+  for(var bt=0;bt<8;bt++){var on=bits[y2*W+xb*8+bt];if(inv)on=on?0:1;by=(by<<1)|on}
+  h+=('0'+by.toString(16)).slice(-2);
+ }
+ hex=h;
+ for(var j=0;j<N;j++){var o2=bits[j];if(inv)o2=o2?0:1;var vv=o2?255:0;d.data[j*4]=d.data[j*4+1]=d.data[j*4+2]=vv;d.data[j*4+3]=255}
+ ctx.putImageData(d,0,0);
+}
+$('f').onchange=function(e){var rd=new FileReader();rd.onload=function(){var i=new Image();i.onload=function(){img=i;rotA=0;flip=1;render()};i.src=rd.result};rd.readAsDataURL(e.target.files[0])};
+$('rl').onclick=function(){rotA=(rotA+3)%4;render()};
+$('rr').onclick=function(){rotA=(rotA+1)%4;render()};
+$('fl').onclick=function(){flip=-flip;render()};
+['o','b','c','s','m','ft','iv'].forEach(function(i){$(i).oninput=render});
+$('send').onclick=function(){
+ if(!hex){$('st').textContent='Pick a photo first';return}
+ if(!$('pw').value){$('st').textContent='Enter the password';return}
+ $('st').textContent='Sending...';
+ fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({password:$('pw').value,r:+$('o').value,d:hex})})
+ .then(function(x){return x.text()})
+ .then(function(t){
+  if(t==='ok'){$('st').textContent='Sent! The frame updates within about 15 seconds.';try{localStorage.setItem('pw',$('pw').value)}catch(e){}}
+  else $('st').textContent='Error: '+t;
+ })
+ .catch(function(){$('st').textContent='Failed to send'});
+};
+render();
+</script></body></html>
