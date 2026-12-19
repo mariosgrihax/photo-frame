@@ -13,9 +13,7 @@ module.exports = async (req, res) => {
   const r = Number(body.r) & 3;
   const d = body.d;
 
-  if (!process.env.UPLOAD_PASSWORD || password !== process.env.UPLOAD_PASSWORD) {
-    return res.status(401).send('wrong password');
-  }
+
   if (typeof d !== 'string' || d.length !== 2048 || !/^[0-9a-fA-F]+$/.test(d)) {
     return res.status(400).send('bad image');
   }
