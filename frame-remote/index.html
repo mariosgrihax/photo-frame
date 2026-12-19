@@ -11,13 +11,17 @@ button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:12px;fon
 .r{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
 .r button{background:#2a2a2a}
 #send{width:100%;margin-top:10px;background:#e11d48}
-#f{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#f,#g{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .pick{display:block;text-align:center;background:#2563eb;color:#fff;padding:16px;border-radius:8px;font-size:17px;margin:0}
 </style></head><body>
 <h2>Photo Frame</h2>
 <div style="display:none"><input type="password" id="pw"></div>
-<label for="f" class="pick" style="margin-top:12px">Choose photo</label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+<label for="g" class="pick" style="margin:0">Take photo</label>
+<label for="f" class="pick" style="margin:0">Choose photo</label>
+</div>
 <input type="file" id="f" accept="image/*">
+<input type="file" id="g" accept="image/*" capture="environment">
 <div class="r"><button id="rl">&#8634; Left</button><button id="rr">Right &#8635;</button><button id="fl">Flip</button></div>
 <label>Screen orientation</label>
 <select id="o">
@@ -88,7 +92,8 @@ function render(){
  for(var j=0;j<N;j++){var o2=bits[j];if(inv)o2=o2?0:1;var vv=o2?255:0;d.data[j*4]=d.data[j*4+1]=d.data[j*4+2]=vv;d.data[j*4+3]=255}
  ctx.putImageData(d,0,0);
 }
-$('f').onchange=function(e){var rd=new FileReader();rd.onload=function(){var i=new Image();i.onload=function(){img=i;rotA=0;flip=1;render()};i.src=rd.result};rd.readAsDataURL(e.target.files[0])};
+function loadFile(e){if(!e.target.files[0])return;var rd=new FileReader();rd.onload=function(){var i=new Image();i.onload=function(){img=i;rotA=0;flip=1;render()};i.src=rd.result};rd.readAsDataURL(e.target.files[0])}
+$('f').onchange=loadFile;$('g').onchange=loadFile;
 $('rl').onclick=function(){rotA=(rotA+3)%4;render()};
 $('rr').onclick=function(){rotA=(rotA+1)%4;render()};
 $('fl').onclick=function(){flip=-flip;render()};
